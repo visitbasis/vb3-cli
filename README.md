@@ -53,7 +53,8 @@ nothing in it is left out. `timeZones` says which zone each of those UTC times i
 place in the reply: `{"timeZone":"Europe/Berlin","times":["/user/meta/createTime"]}`. A change's reply says what became of it in
 `changeOutcome`. A call VB3 refuses prints the web API's error, with the code, the field, the
 message and what to do next in `details`, and exits 1; a change VB3 refused prints its
-`changeOutcome` with the refusal, and exits 1 too.
+`changeOutcome` with the refusal, and exits 1 too. Of a call that your role may not make, the message says
+which roles may.
 
 The fields of a command's own reply are `contract.tool.output_schema` in its `--help --json`.
 

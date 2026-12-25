@@ -21,13 +21,13 @@ work, so it always matches the installed binary.
 
 ## Connect
 
-Set `VB3_MCP_URL` to the HTTPS `/mcp` address supplied for your account, then sign in
+Set `VB3_SERVER` to your VB3 address, such as `https://uat.go.visitbasis.com`, then sign in
 with an emailed code on the browser page opened from the verification address:
 
 ```sh
-printf "Account connection address: "
-read -r VB3_MCP_URL
-export VB3_MCP_URL
+printf "VB3 address, such as https://uat.go.visitbasis.com: "
+read -r VB3_SERVER
+export VB3_SERVER
 unset VB3_BEARER
 vb3 login
 vb3 whoami --json
@@ -40,6 +40,56 @@ pasted into the terminal. Logout removes it even offline and reports when remote
 revocation cannot be confirmed. Help works offline; updates need a network connection.
 Local help lists supported options. Command-line wording is available in English,
 Spanish and Russian; new Windows Spanish and Russian wording is provisional.
+
+<!-- what-json-prints-start -->
+## What `--json` prints
+
+`--json` prints one line: the reply exactly as VB3's web API gives it for the same operation, with
+a saved sign-in and with an agent token (`VB3_BEARER`) alike. Field names are written `displayName`, choices by their full names
+(`ROLE_OWNER`), ids as VB3 shows them (`out_40`), large whole numbers as text (`"version":"3"`),
+times in UTC (a query's are in the company's zone, and a Visit and a Response name their place's in
+`time_zone`), and a field with
+nothing in it is left out. `timeZones` says which zone each of those UTC times is read in, by its
+place in the reply: `{"timeZone":"Europe/Berlin","times":["/user/meta/createTime"]}`. A change's reply says what became of it in
+`changeOutcome`. A call VB3 refuses prints the web API's error, with the code, the field, the
+message and what to do next in `details`, and exits 1; a change VB3 refused prints its
+`changeOutcome` with the refusal, and exits 1 too.
+
+The fields of a command's own reply are `contract.tool.output_schema` in its `--help --json`.
+
+A script written for a command line before v0.5.17 has to change these:
+
+| What a script reads | Before | Now |
+| --- | --- | --- |
+| Who is signed in | `.result.user.email`, role `owner` | `.user.email`, role `ROLE_OWNER` |
+| One person, Program, product or product list | `.person.name`, `.program.start_date` | the web API's names: `.person.displayName`, `.program.startDate` |
+| One Form | `.form.id`, `.form.version`, a question's `kind` `yes no` | `.form.formId`, `.version`, `kind` `QUESTION_KIND_YES_NO` |
+| One Visit or Response | `.id`, `.answers` | `.visit.id`, `.response.answers`; the fields inside are the same |
+| A table's columns, or a query's rows | `.rows` | `.json` holds that object as text: `jq '.json \| fromjson \| .rows'` |
+| A change that waits | `.decision.id`, `.decision.link` | `.changeOutcome.decision.id`, `.changeOutcome.decision.link` |
+| A change that was applied | `.receipt.id` | `.changeOutcome.receipt.receiptId` |
+| A saved draft | `.job.id` | `.changeOutcome.decision.job` |
+| A dry run | `.kind` is `preview`, `.change.title` | `.changeOutcome.state` is `CHANGE_STATE_TRIED`, `.changeOutcome.title` |
+| A refused change | `.refused.code` | `.changeOutcome.refusal.code` |
+| A refused read or call | `.refused.code` | `.details[0].code`, or only `.code` and `.message` when there are no `details` |
+| A sign-in that VB3 no longer knows | `.code` is `Transport` | `.code` is `Authentication` |
+| `pictures upload --dry-run` | a sentence, not JSON | `.status` is `dry_run`, and `.message` |
+| The zone of the times | `.moments_time_zone`, and times with that zone's offset | `.timeZones`, `.changeOutcome.timeZones`, and times in UTC |
+| One job, decision or receipt | `.decision.receipt.id` | `.decision.receipt.receiptId`, or `.receipt.receiptId` when you asked by receipt |
+
+These stay as they were: a query saved with `--output-file` still prints its `path`, `rows` and
+`as_of`; `login`, `logout`, `update`, `pictures upload` and `photos sync` print what they did; and a
+fault that is not the server's answer (no connection, a wrong flag, no sign-in) still prints
+`code` and `message`.
+
+For example: “List my Outlets' names and codes with the command line and save them for my script.”
+
+```sh
+vb3 whoami --json | jq -r '.user.email'
+vb3 data tables query --sql 'SELECT name,code FROM outlets ORDER BY name,id' --meaning 'My Outlets' --json | jq '.json | fromjson | .rows'
+vb3 setup-places outlets add --records '[{"name":"North shop"}]' --json | jq -r '.changeOutcome.decision.link'
+```
+<!-- what-json-prints-end -->
 
 ## Update or pin
 

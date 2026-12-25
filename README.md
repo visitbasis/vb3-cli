@@ -372,7 +372,7 @@ pasting it. These translations are provisional.
 ### Connect and update
 
 ```powershell
-$env:VB3_MCP_URL = Read-Host 'Account connection address'
+$env:VB3_SERVER = Read-Host 'VB3 address, such as https://uat.go.visitbasis.com'
 Remove-Item Env:VB3_BEARER -ErrorAction SilentlyContinue
 vb3 login
 vb3 whoami --json
@@ -380,7 +380,7 @@ vb3 data tables query --sql 'SELECT name FROM outlets ORDER BY name,id' --meanin
 vb3 update
 ```
 
-Enter the connection address supplied for your account. Set it again in each new terminal. If you did not add the manual
+Enter your VB3 address. Set it again in each new terminal. If you did not add the manual
 copy to PATH, replace `vb3` with `& (Join-Path $env:LOCALAPPDATA 'VisitBasis\vb3-manual\vb3.exe')` in these commands.
 Open the verification address shown by login, check its displayed connection code,
 then enter the emailed sign-in code on that page, choose your account and Connect.
